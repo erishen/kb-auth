@@ -36,7 +36,7 @@
 # ---- 阶段 1：取 lume 运行时 ----------------------------------------------
 FROM alpine:3.20 AS lume-fetch
 
-ARG LUME_VERSION=v0.11.0
+ARG LUME_VERSION=v0.12.2
 ARG TARGETARCH
 
 RUN apk add --no-cache ca-certificates curl
