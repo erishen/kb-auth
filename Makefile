@@ -8,7 +8,7 @@
 #   make dev       宿主起服务 → http://127.0.0.1:8097（需 lume 工具链）
 #   make check     宿主 type-check server.lume + 共享引擎单测
 #   make test      共享引擎单测 + 容器内 entrypoint 行为测（后者要 docker）
-#   make docker    容器化构建 + 后台启动 → http://127.0.0.1:10097
+#   make docker    容器化构建 + 后台启动 → http://127.0.0.1:10098
 #   make docker-stop  停容器（卷 kb-auth-shared 保留）
 #
 # lume 工具链位置（构建 / 运行 / 单测都需要）。解析优先级：
@@ -92,7 +92,7 @@ test: check entrypoint-test
 
 docker:
 	@cd $(CURDIR) && docker compose -f docker-compose.yml up -d --build
-	@echo "==> http://127.0.0.1:$${DOCKER_PORT:-10097}/ （集中账号/审计/跨项目决策；healthcheck 约 5s 就绪）"
+	@echo "==> http://127.0.0.1:$${DOCKER_PORT:-10098}/ （集中账号/审计/跨项目决策；healthcheck 约 5s 就绪）"
 
 docker-stop:
 	@cd $(CURDIR) && docker compose -f docker-compose.yml down

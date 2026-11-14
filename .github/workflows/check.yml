@@ -100,32 +100,32 @@ jobs:
           set -eu
           docker compose up -d
           for i in $(seq 1 30); do
-            if curl -fsS -m 2 http://127.0.0.1:10097/api/health >/dev/null 2>&1; then break; fi
+            if curl -fsS -m 2 http://127.0.0.1:10098/api/health >/dev/null 2>&1; then break; fi
             sleep 1
           done
 
           echo "--- health ---"
-          curl -fsS http://127.0.0.1:10097/api/health; echo
+          curl -fsS http://127.0.0.1:10098/api/health; echo
 
           # entrypoint 会在首启生成随机 admin 口令并打进日志
           PW="$(docker logs kb-auth 2>&1 | sed -n 's/.*随机 admin 密码: \([a-f0-9]*\).*/\1/p' | head -1)"
           test -n "$PW" || { echo "没有从日志取到 admin 口令"; docker compose logs; exit 1; }
 
           echo "--- 未认证访问应 401 ---"
-          code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:10097/api/accounts)"
+          code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:10098/api/accounts)"
           echo "$code"; test "$code" = "401"
 
           echo "--- 认证后可列账号 ---"
-          curl -fsS -u "admin:$PW" http://127.0.0.1:10097/api/accounts | head -c 200; echo
+          curl -fsS -u "admin:$PW" http://127.0.0.1:10098/api/accounts | head -c 200; echo
 
           echo "--- 跨项目决策（未授权学段应 DENY）---"
-          out="$(curl -fsS -u "admin:$PW" -X POST http://127.0.0.1:10097/api/authorize \
+          out="$(curl -fsS -u "admin:$PW" -X POST http://127.0.0.1:10098/api/authorize \
             -H 'content-type: application/json' \
             -d '{"project":"project-a","user":"alice","res":"stage","action":"read","stage":"stage-c"}')"
           echo "$out"; echo "$out" | grep -q '"decision":"DENY"'
 
           echo "--- 已授权学段应 PERMIT ---"
-          out="$(curl -fsS -u "admin:$PW" -X POST http://127.0.0.1:10097/api/authorize \
+          out="$(curl -fsS -u "admin:$PW" -X POST http://127.0.0.1:10098/api/authorize \
             -H 'content-type: application/json' \
             -d '{"project":"project-a","user":"alice","res":"stage","action":"read","stage":"stage-a"}')"
           echo "$out"; echo "$out" | grep -q '"decision":"PERMIT"'
