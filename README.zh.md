@@ -30,7 +30,7 @@
 ## 架构一览
 
 ```
-            kb-auth  (本仓库, 端口 10097)
+            kb-auth  (本仓库, 端口 10098)
             ├── accounts.json   (中央身份: role, 哈希)
             ├── htpasswd        (登录哈希, 共享卷 kb-auth-shared)
             └── /api/authorize  (跨项目裁决, import kb-auth-shared 引擎)
@@ -49,7 +49,7 @@
 | 路径 | 用途 |
 |---|---|
 | `server.lume` | 服务入口（import `../shared/*.lume`） |
-| `docker-compose.yml` | 构建 + 运行；发布 `10097`，向消费方只读挂载 `kb-auth-shared` |
+| `docker-compose.yml` | 构建 + 运行；发布 `10098`，向消费方只读挂载 `kb-auth-shared` |
 | `docker/` | `Dockerfile` + `entrypoint.sh`（口令未设时首启随机生成） |
 | `tools/` | entrypoint 行为测试 |
 | `.env.example` | `LUME_AUTH_USER` / `LUME_AUTH_PASSWORD` —— 口令留空 = 首启随机 |
@@ -113,7 +113,7 @@ make dev          # → http://127.0.0.1:8097  (本地为方便起见关闭认�
 ### 容器运行（类生产）
 
 ```sh
-make docker       # 构建 + 后台启动 → http://127.0.0.1:10097
+make docker       # 构建 + 后台启动 → http://127.0.0.1:10098
 make docker-stop  # 停容器（卷 kb-auth-shared 保留）
 ```
 

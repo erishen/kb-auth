@@ -30,7 +30,7 @@ shared ABAC engine ([`kb-auth-shared`](https://github.com/erishen/kb-auth-shared
 ## Architecture at a glance
 
 ```
-            kb-auth  (this repo, port 10097)
+            kb-auth  (this repo, port 10098)
             ├── accounts.json   (central identity: role, hashes)
             ├── htpasswd        (login hashes, shared volume `kb-auth-shared`)
             └── /api/authorize  (cross-project decision, imports kb-auth-shared engine)
@@ -50,7 +50,7 @@ stage grants local) is documented in the
 | Path | Purpose |
 |---|---|
 | `server.lume` | The service entrypoint (imports `../shared/*.lume`) |
-| `docker-compose.yml` | Build + run; publishes `10097`, ro-mounts `kb-auth-shared` to consumers |
+| `docker-compose.yml` | Build + run; publishes `10098`, ro-mounts `kb-auth-shared` to consumers |
 | `docker/` | `Dockerfile` + `entrypoint.sh` (random admin password on first boot if unset) |
 | `tools/` | entrypoint behavior tests (container-based) |
 | `.env.example` | `LUME_AUTH_USER` / `LUME_AUTH_PASSWORD` — password empty = random on first boot |
@@ -109,7 +109,7 @@ make dev          # → http://127.0.0.1:8097  (auth disabled locally for conven
 ### Run in Docker (prod-like)
 
 ```sh
-make docker       # build + start in background → http://127.0.0.1:10097
+make docker       # build + start in background → http://127.0.0.1:10098
 make docker-stop  # stop container (volume kb-auth-shared is preserved)
 ```
 

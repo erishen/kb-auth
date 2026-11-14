@@ -2,10 +2,10 @@
 # knowledge/kb-auth —— 集中 ABAC 管理服务（kb-auth）容器编排
 #
 #   docker compose up -d --build
-#   → http://127.0.0.1:10097/
+#   → http://127.0.0.1:10098/
 #
 # build context = 上一级目录（shared/ 与 kb-auth/ 需同级，见 Dockerfile 头注释）。
-# 端口：容器内 8097；宿主映射 10097（>10000，避开 10094/10095/10096）。
+# 端口：容器内 8097；宿主映射 10098（>10000，避开 10094/10095/10096）。
 #
 # 集中身份卷 kb-auth-shared（rw）：
 #   accounts.json / htpasswd.map.json / htpasswd / abac-audit.jsonl
@@ -33,15 +33,15 @@ services:
       args:
         # lume 运行时版本（从 GitHub Release 取官方静态二进制）
         # 可用版本见 https://github.com/erishen/lume/releases
-        LUME_VERSION: ${LUME_VERSION:-v0.11.0}
+        LUME_VERSION: ${LUME_VERSION:-v0.12.2}
     image: kb-admin:latest
     container_name: kb-auth
     ports:
       # 只绑回环：kb-auth 管的是全族账号与审计，且没有任何局域网消费方
-      # （全仓 grep 10097 只有本仓文档自己）。容器内 agent-httpd 仍监听
+      # （全仓 grep 10098 只有本仓文档自己）。容器内 agent-httpd 仍监听
       # 0.0.0.0:8097 —— bridge 网络要转发，收窄只加宿主层前缀。
       # 真要手机访问中央后台，显式 HOST_BIND=0.0.0.0 并在这里补上理由。
-      - "${HOST_BIND:-127.0.0.1}:${DOCKER_PORT:-10097}:8097"
+      - "${HOST_BIND:-127.0.0.1}:${DOCKER_PORT:-10098}:8097"
     # 首启 bootstrap htpasswd 用的 admin 密码（map 已存在则忽略，保留在线改的账号）。
     # 默认值刻意留空：留空 → entrypoint 生成随机密码并打印到 docker logs，
     # 比原来写死的 admin123 安全（原来是"忘了改就等于全网弱口令"）。

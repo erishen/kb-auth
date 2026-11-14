@@ -1,4 +1,4 @@
-// knowledge/kb-auth/server.lume —— 集中 ABAC 管理服务（独立容器，宿主 10097）
+// knowledge/kb-auth/server.lume —— 集中 ABAC 管理服务（独立容器，宿主 10098）
 //
 // 职责（管理面集中，数据面仍各项目本地）：
 //   - 账号 CRUD（accounts.json，含 SHA-512 密码哈希）+ 生成/维护 htpasswd
@@ -11,7 +11,7 @@
 // 事实源）；本文件只做「集中服务」的路由与资源表注册。
 //
 //   make dev      → http://127.0.0.1:8097
-//   make docker   → 宿主 http://127.0.0.1:10097（见 docker-compose.yml DOCKER_PORT）
+//   make docker   → 宿主 http://127.0.0.1:10098（见 docker-compose.yml DOCKER_PORT）
 //
 // 与项目的关系（重要，别搞反）：
 //   - 各项目**不会**把 decide() 委托到本服务的 HTTP 端点。决策仍在项目进程本地
