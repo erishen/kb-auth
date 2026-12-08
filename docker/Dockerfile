@@ -8,7 +8,7 @@
 # lume 运行时直接取 GitHub Release 的官方静态二进制，**不再依赖私有基础镜像**
 # （旧写法 `FROM lume:v0.8.1` 那个镜像从未公开分发，外部 clone 下来必然构建失败）：
 #   https://github.com/erishen/lume/releases/download/<LUME_VERSION>/lume-linux-<arch>-static.tar.gz
-# 升级运行时改构建参数即可：LUME_VERSION=v0.11.0 docker compose build
+# 升级运行时改构建参数即可：LUME_VERSION=v0.15.3 docker compose build
 #
 # 最终镜像基于 alpine 而不是 scratch：本服务的 entrypoint.sh 要用 busybox 的
 # cryptpw/grep/sed/tr/wc 做 htpasswd 生成与账号一致性诊断，且需要 /bin/sh。
@@ -36,7 +36,7 @@
 # ---- 阶段 1：取 lume 运行时 ----------------------------------------------
 FROM alpine:3.20 AS lume-fetch
 
-ARG LUME_VERSION=v0.12.2
+ARG LUME_VERSION=v0.15.3
 ARG TARGETARCH
 
 RUN apk add --no-cache ca-certificates curl

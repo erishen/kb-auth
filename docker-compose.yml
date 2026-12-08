@@ -33,7 +33,7 @@ services:
       args:
         # lume 运行时版本（从 GitHub Release 取官方静态二进制）
         # 可用版本见 https://github.com/erishen/lume/releases
-        LUME_VERSION: ${LUME_VERSION:-v0.13.0}
+        LUME_VERSION: ${LUME_VERSION:-v0.15.3}
     image: kb-admin:latest
     container_name: kb-auth
     ports:
