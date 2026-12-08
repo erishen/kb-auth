@@ -84,7 +84,7 @@ kb/
 - [`lume`](https://github.com/erishen/lume) 运行时（单个静态二进制）。装官方 release：
 
   ```sh
-  VER=v0.11.0
+  VER=v0.15.3
   curl -fsSL -o /tmp/lume.tar.gz \
     "https://github.com/erishen/lume/releases/download/$VER/lume-linux-x64.tar.gz"
   tar -xzf /tmp/lume.tar.gz && sudo install -m755 lume-linux-x64/bin/lume /usr/local/bin/lume

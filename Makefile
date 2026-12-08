@@ -32,7 +32,7 @@ define require_lume
 	@if [ -z "$(LUME)" ] || ! command -v "$(LUME)" >/dev/null 2>&1; then \
 	  echo "==> 找不到 lume 运行时（解析结果：$(or $(LUME),空)）"; \
 	  echo "    装官方 release 二进制："; \
-	  echo "      VER=v0.11.0"; \
+	  echo "      VER=v0.15.3"; \
 	  echo "      curl -fsSL -o /tmp/lume.tar.gz \\"; \
 	  echo "        https://github.com/erishen/lume/releases/download/\$$VER/lume-linux-x64.tar.gz"; \
 	  echo "      tar -xzf /tmp/lume.tar.gz && sudo install -m755 lume-linux-x64/bin/lume /usr/local/bin/lume"; \
