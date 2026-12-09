@@ -85,7 +85,8 @@ COPY --chown=10001:10001 kb-auth/server.lume   /app/admin/server.lume
 # 因为它是真实账号库所在目录）。构建时按种子文件名落位，保持容器内布局不变。
 COPY --chown=10001:10001 kb-auth/examples/accounts.seed.json  /app/admin/data/accounts.json
 COPY --chown=10001:10001 kb-auth/examples/resources.seed.json /app/admin/data/resources.json
-COPY --chown=10001:10001 shared/               /app/shared/
+# 只拷运行必需的三份引擎（不整目录：README/Makefile/tools 夹具不进运行时镜像）。
+COPY --chown=10001:10001 shared/abac.lume shared/admin.lume shared/json.lume /app/shared/
 
 # entrypoint：从 /app/kb-shared/accounts.json 生成 htpasswd + 导 HTPASSWD_FILE/STATE_DIR
 COPY --chmod=0755 --chown=10001:10001 kb-auth/docker/entrypoint.sh /app/entrypoint.sh
