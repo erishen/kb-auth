@@ -41,9 +41,9 @@ ARG TARGETARCH
 # 取包逻辑全站共用（knowledge/shared/docker/fetch-lume.sh）：本地包优先，否则才连
 # GitHub；两条路径都过 sha256 校验与「包内版本 vs LUME_VERSION」护栏。CA 包另用
 # 共享文件 COPY 进来（最终镜像要从本阶段取 /etc/ssl/certs，离线构建时不能靠包管理器）。
-COPY knowledge/shared/docker/fetch-lume.sh /usr/local/bin/fetch-lume
-COPY knowledge/shared/docker/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
-COPY knowledge/kb-auth/docker/lume-local/ /local/
+COPY shared/docker/fetch-lume.sh /usr/local/bin/fetch-lume
+COPY shared/docker/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY kb-auth/docker/lume-local/ /local/
 RUN chmod +x /usr/local/bin/fetch-lume \
  && if ! ls /local/*.tar.gz >/dev/null 2>&1; then \
       apk add --no-cache curl; \
