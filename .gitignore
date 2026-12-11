@@ -13,3 +13,7 @@ ONBOARDING.md
 tools/migrate-central-auth.sh
 # 依赖本地仓库布局（含具体项目名与同级目录路径），属本地巡逻工具，不随仓库公开
 tools/test-central-yield.sh
+
+# 本地 lume 静态包（离线/弱网构建时手工放入或被 Makefile 注入，勿提交）
+docker/lume-local/*.tar.gz
+docker/lume-local/*.sha256
