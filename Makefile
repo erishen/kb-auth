@@ -90,8 +90,28 @@ check: engine-test
 # make test = 不需要 docker 的部分 + 需要 docker 的部分都跑一遍
 test: check entrypoint-test
 
-docker:
+# --- 弱网/离线构建：本地 lume 静态包自动注入 ---
+# work/.cache/lume 里有 x64 静态包时，docker 目标会先把它拷进 docker/lume-local/，
+# 构建时 Dockerfile 就跳过 GitHub 下载（sha256 + 版本护栏在 shared/docker/fetch-lume.sh）。
+# 显式覆盖：make docker LUME_LOCAL_PKG=/path/lume-linux-x64-static.tar.gz
+WORK_ROOT ?= ../..
+LUME_LOCAL_PKG ?= $(wildcard $(WORK_ROOT)/.cache/lume/lume-linux-x64-static.tar.gz)
+
+lume-local-inject:
+	@if [ -n "$(LUME_LOCAL_PKG)" ]; then \
+	  test -f "$(LUME_LOCAL_PKG)" || { echo "LUME_LOCAL_PKG 不存在: $(LUME_LOCAL_PKG)" >&2; exit 1; }; \
+	  mkdir -p docker/lume-local; \
+	  cp "$(LUME_LOCAL_PKG)" docker/lume-local/lume-static.tar.gz; \
+	  if [ -f "$(LUME_LOCAL_PKG).sha256" ]; then cp "$(LUME_LOCAL_PKG).sha256" docker/lume-local/lume-static.tar.gz.sha256; fi; \
+	  echo "==> 已注入本地 lume 包（离线构建，不连 GitHub）"; \
+	fi
+
+lume-local-clean:
+	@rm -f docker/lume-local/lume-static.tar.gz docker/lume-local/lume-static.tar.gz.sha256
+
+docker: lume-local-inject
 	@cd $(CURDIR) && docker compose -f docker-compose.yml up -d --build
+	@$(MAKE) -s lume-local-clean
 	@echo "==> http://127.0.0.1:$${DOCKER_PORT:-10098}/ （集中账号/审计/跨项目决策；healthcheck 约 5s 就绪）"
 
 docker-stop:
