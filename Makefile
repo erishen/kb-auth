@@ -73,9 +73,9 @@ entrypoint-test:
 
 # 验「项目 entrypoint 的集中身份让位分支」（默认 project-a；用法：make yield-test PROJ=project-b）。
 # 拿新脚本 ro 挂进各自镜像跑，不重建镜像、不碰在线容器。
-# ⚠️ 故意**不**挂进 check，也暂时进不了 CI：它要消费方的镜像在本地，
-#    而这些镜像在消费方仓结构下 CI 里构建不出来（消费方仓不含 shared/，见
-#    ../REPO-TOPOLOGY.md）。所以它是"本地巡逻"项，不是 CI 项——别为了跑它去给 check 加容器前置。
+# CI 里由 check.yml 的 `yield` job 跑：复刻 work/knowledge/ 布局（checkout 四仓进
+# knowledge/{}），构建 math:latest / chinese:latest 后 `make yield-test PROJ=math|chinese`。
+# 本地跑仍需消费方镜像在本地（docker images 里有 math:latest / chinese:latest）。
 PROJ ?= project-a
 yield-test:
 	@sh tools/test-central-yield.sh $(PROJ)

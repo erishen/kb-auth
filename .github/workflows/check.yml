@@ -131,3 +131,80 @@ jobs:
           echo "$out"; echo "$out" | grep -q '"decision":"PERMIT"'
 
           docker compose down
+
+  yield:
+    # 验证 math/chinese entrypoint 的「集中身份让位分支」（tools/test-central-yield.sh）。
+    # 脚本在 kb-auth（唯一归属），但它验的是消费方（math/chinese）的 entrypoint，且
+    # 需要消费方镜像 —— 所以在此复刻 work/knowledge/ 布局：
+    #   $GITHUB_WORKSPACE/knowledge/{kb-auth, shared, math, chinese}
+    # 再构建 math:latest / chinese:latest，跑 make yield-test PROJ=math|chinese。
+    #
+    # 为什么必须这样 checkout：math/chinese 的 Dockerfile build context 是 knowledge/
+    # 的父目录（COPY 路径以 knowledge/ 开头，含 knowledge/shared/ 引擎），单独 clone
+    # 站点构建不出镜像（REPO-TOPOLOGY 实测）。故从 $GITHUB_WORKSPACE 构建。
+    #
+    # math 镜像需宿主预构建 www/（vite outDir=../www）与 .data/math.db（SQLite 只读
+    # 镜像），故先跑 build-subjects-index / build-math-db / pnpm build；chinese 镜像
+    # 前端在 ui-build 阶段容器内自建（corepack pnpm@12.11.2），无需预构建。
+    # 本地 lume 静态包不提交（.gitkeep 占位），构建走 GitHub Release 下载。
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout kb-auth (harness owner)
+        uses: actions/checkout@v4
+        with:
+          path: knowledge/kb-auth
+
+      - name: Checkout kb-auth-shared (engine, must sit as ../shared)
+        uses: actions/checkout@v4
+        with:
+          repository: erishen/kb-auth-shared
+          path: knowledge/shared
+
+      - name: Checkout math site
+        uses: actions/checkout@v4
+        with:
+          repository: erishen/math
+          path: knowledge/math
+
+      - name: Checkout chinese site
+        uses: actions/checkout@v4
+        with:
+          repository: erishen/chinese
+          path: knowledge/chinese
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build math image prerequisites (www + SQLite mirror)
+        working-directory: knowledge/math
+        run: |
+          set -eu
+          python3 tools/build-subjects-index.py
+          python3 tools/build-math-db.py
+          cd frontend && pnpm install --frozen-lockfile && pnpm build
+
+      - name: Exclude .git / node_modules from image build context
+        run: printf '**/.git\n**/node_modules\n' > .dockerignore
+
+      - name: Build chinese image
+        run: docker build -f knowledge/chinese/docker/Dockerfile -t chinese:latest .
+
+      - name: Build math image
+        run: docker build -f knowledge/math/docker/Dockerfile -t math:latest .
+
+      - name: Yield-test math entrypoint (central identity yield)
+        working-directory: knowledge/kb-auth
+        run: make yield-test PROJ=math
+
+      - name: Yield-test chinese entrypoint (central identity yield)
+        working-directory: knowledge/kb-auth
+        run: make yield-test PROJ=chinese
