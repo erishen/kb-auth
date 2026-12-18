@@ -147,6 +147,10 @@ jobs:
     # 镜像），故先跑 build-subjects-index / build-math-db / pnpm build；chinese 镜像
     # 前端在 ui-build 阶段容器内自建（corepack pnpm@12.11.2），无需预构建。
     # 本地 lume 静态包不提交（.gitkeep 占位），构建走 GitHub Release 下载。
+    #
+    # 本 job 要检出私有仓 math/chinese（见下方 SITES_TOKEN），而 fork PR 拿不到 secrets，
+    # 所以只在 push 与同仓 PR 上跑；fork PR 跳过本 job，而不是报一个与权限无关的 404。
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - name: Checkout kb-auth (harness owner)
@@ -160,17 +164,26 @@ jobs:
           repository: erishen/kb-auth-shared
           path: knowledge/shared
 
+      # math / chinese 是**私有仓**，而本仓是公开仓：默认 GITHUB_TOKEN 只被授到本仓，
+      # 检出私有兄弟仓会拿到 404 "Not Found"（REST get-a-repository），不是网络问题。
+      # 故用一个**只读细粒度 PAT**（仅 math + chinese 的 Contents: read）存在
+      # secret `SITES_TOKEN` 里。persist-credentials: false —— 后续步骤不需要 git 权限，
+      # 别把 PAT 写进 .git/config 留给镜像构建上下文。
       - name: Checkout math site
         uses: actions/checkout@v4
         with:
           repository: erishen/math
           path: knowledge/math
+          token: ${{ secrets.SITES_TOKEN }}
+          persist-credentials: false
 
       - name: Checkout chinese site
         uses: actions/checkout@v4
         with:
           repository: erishen/chinese
           path: knowledge/chinese
+          token: ${{ secrets.SITES_TOKEN }}
+          persist-credentials: false
 
       - uses: pnpm/action-setup@v4
         with:
