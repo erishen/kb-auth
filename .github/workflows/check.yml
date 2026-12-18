@@ -151,28 +151,35 @@ jobs:
     # 前端在 ui-build 阶段容器内自建（corepack pnpm@12.11.2），无需预构建。
     # 本地 lume 静态包不提交（.gitkeep 占位），构建走 GitHub Release 下载。
     #
-    # 本 job 要检出私有仓 math/chinese（见下方 SITES_TOKEN），而 fork PR 拿不到 secrets，
+    # 本 job 要检出私有仓 math/chinese（见下方 deploy key），而 fork PR 拿不到 secrets，
     # 所以只在 push 与同仓 PR 上跑；fork PR 跳过本 job，而不是报一个与权限无关的 404。
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
-      # 先决条件自检：私有仓检出靠 secret 里的只读 PAT。未配置时在这里给出可执行指引，
-      # 而不是让 actions/checkout 抛一句 `Input required and not supplied: token`
-      # （token 输入为空时它不会回退到默认 token，而是直接拒绝）。
-      - name: Require SITES_TOKEN (read-only PAT for private sites)
+      # 先决条件自检：两个私有仓各用一把**只读 deploy key**（secret 里存私钥）。
+      # 为什么不用 PAT：fine-grained PAT 只能在网页创建、无法自动化；而同一把公钥在
+      # GitHub 上只能挂一个仓库（跨仓复用会 422 key is already in use），所以 math 与
+      # chinese 各一把。缺 secret 时在这里给出可执行指引，而不是让 actions/checkout
+      # 抛一句 `Input required and not supplied: ssh-key`。
+      - name: Require site deploy keys (read-only, one per private repo)
         env:
-          SITES_TOKEN: ${{ secrets.SITES_TOKEN }}
+          KEY_MATH: ${{ secrets.SITES_DEPLOY_KEY_MATH }}
+          KEY_CHINESE: ${{ secrets.SITES_DEPLOY_KEY_CHINESE }}
         run: |
           set -eu
-          if [ -z "${SITES_TOKEN:-}" ]; then
-            echo "::error::仓库未配置 secret SITES_TOKEN，无法检出私有仓 math/chinese。"
-            echo "  1) 建 fine-grained PAT：Repository access 只选 erishen/math、erishen/chinese，"
-            echo "     Permissions → Repository permissions → Contents: Read-only"
-            echo "  2) gh secret set SITES_TOKEN --repo erishen/kb-auth"
-            echo "  3) gh workflow run check --repo erishen/kb-auth"
+          missing=""
+          [ -n "${KEY_MATH:-}" ] || missing="${missing} SITES_DEPLOY_KEY_MATH"
+          [ -n "${KEY_CHINESE:-}" ] || missing="${missing} SITES_DEPLOY_KEY_CHINESE"
+          if [ -n "${missing}" ]; then
+            echo "::error::仓库缺少 secret:${missing} —— 无法检出私有仓 math/chinese。"
+            echo "  每把 key 只对对应仓库只读；生成后加到仓库 deploy key，再写入本仓 secret："
+            echo "    ssh-keygen -t ed25519 -N '' -C kb-auth-ci-readonly -f /tmp/k_math"
+            echo "    gh repo deploy-key add /tmp/k_math.pub --repo erishen/math --title 'kb-auth CI (read-only)'"
+            echo "    gh secret set SITES_DEPLOY_KEY_MATH --repo erishen/kb-auth < /tmp/k_math"
+            echo "  chinese 同理：换成 erishen/chinese 与 SITES_DEPLOY_KEY_CHINESE。"
             exit 1
           fi
-          echo "✓ SITES_TOKEN 已提供（值不回显）"
+          echo "✓ 两个只读 deploy key 均已提供（值不回显）"
 
       - name: Checkout kb-auth (harness owner)
         uses: actions/checkout@v4
@@ -187,15 +194,15 @@ jobs:
 
       # math / chinese 是**私有仓**，而本仓是公开仓：默认 GITHUB_TOKEN 只被授到本仓，
       # 检出私有兄弟仓会拿到 404 "Not Found"（REST get-a-repository），不是网络问题。
-      # 故用一个**只读细粒度 PAT**（仅 math + chinese 的 Contents: read）存在
-      # secret `SITES_TOKEN` 里。persist-credentials: false —— 后续步骤不需要 git 权限，
-      # 别把 PAT 写进 .git/config 留给镜像构建上下文。
+      # 用**每仓一把只读 deploy key**：checkout 走 SSH，私钥由 secret 提供、只对该仓有效，
+      # 拿不到其他仓库或任何 API 权限。persist-credentials: false 是 ssh-key 模式的要求
+      # （否则 checkout 会把 key 留在 .git/config），也避免私钥进入镜像构建上下文。
       - name: Checkout math site
         uses: actions/checkout@v4
         with:
           repository: erishen/math
           path: knowledge/math
-          token: ${{ secrets.SITES_TOKEN }}
+          ssh-key: ${{ secrets.SITES_DEPLOY_KEY_MATH }}
           persist-credentials: false
 
       - name: Checkout chinese site
@@ -203,7 +210,7 @@ jobs:
         with:
           repository: erishen/chinese
           path: knowledge/chinese
-          token: ${{ secrets.SITES_TOKEN }}
+          ssh-key: ${{ secrets.SITES_DEPLOY_KEY_CHINESE }}
           persist-credentials: false
 
       - uses: pnpm/action-setup@v4
