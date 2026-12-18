@@ -17,6 +17,9 @@ name: check
 on:
   push:
   pull_request:
+  # 手动重跑：yield 依赖 secret（见下方 SITES_TOKEN），配好之后不该靠「再推一个空提交」
+  # 才能验证；也可以只重跑这一条 workflow 而不影响分支历史。
+  workflow_dispatch:
 
 env:
   LUME_VERSION: v0.15.3
@@ -153,6 +156,24 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
+      # 先决条件自检：私有仓检出靠 secret 里的只读 PAT。未配置时在这里给出可执行指引，
+      # 而不是让 actions/checkout 抛一句 `Input required and not supplied: token`
+      # （token 输入为空时它不会回退到默认 token，而是直接拒绝）。
+      - name: Require SITES_TOKEN (read-only PAT for private sites)
+        env:
+          SITES_TOKEN: ${{ secrets.SITES_TOKEN }}
+        run: |
+          set -eu
+          if [ -z "${SITES_TOKEN:-}" ]; then
+            echo "::error::仓库未配置 secret SITES_TOKEN，无法检出私有仓 math/chinese。"
+            echo "  1) 建 fine-grained PAT：Repository access 只选 erishen/math、erishen/chinese，"
+            echo "     Permissions → Repository permissions → Contents: Read-only"
+            echo "  2) gh secret set SITES_TOKEN --repo erishen/kb-auth"
+            echo "  3) gh workflow run check --repo erishen/kb-auth"
+            exit 1
+          fi
+          echo "✓ SITES_TOKEN 已提供（值不回显）"
+
       - name: Checkout kb-auth (harness owner)
         uses: actions/checkout@v4
         with:
