@@ -11,8 +11,8 @@ logs/
 # ===== 内部运维手册 / 线上迁移脚本（含真实容器名与仓库路径，不公开）=====
 ONBOARDING.md
 tools/migrate-central-auth.sh
-# 依赖本地仓库布局（含具体项目名与同级目录路径），属本地巡逻工具，不随仓库公开
-tools/test-central-yield.sh
+# tools/test-central-yield.sh 原先因硬编码站点名被排除在这里；现已改成
+# knowledge/<site> 的通用映射，且是 check.yml 的 yield job 必需件，故随仓库跟踪。
 
 # 本地 lume 静态包（离线/弱网构建时手工放入或被 Makefile 注入，勿提交）
 docker/lume-local/*.tar.gz
