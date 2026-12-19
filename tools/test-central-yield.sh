@@ -49,30 +49,34 @@ echo "════════ 项目=$PROJ 镜像=$IMAGE 脚本=${ENTRY#$KNOWLE
 # （10-23 实测对照过：旧版 FINAL=/app/auth/htpasswd，新版 FINAL=/app/central-yield/htpasswd）。
 outA="$(docker run --rm -v "$ENTRY:/new-entry.sh:ro" --entrypoint /bin/sh "$IMAGE" -c '
   set -eu
-  mkdir -p /app/central-yield
+  # 夹具落在 /app/state 而不是 /app 顶层：镜像是 scratch + USER 10001，Dockerfile 只对
+  # /app/{bin,state,auth,www,logs} 这些**子目录** chown 了（COPY --from=rtlayer
+  # /out/app/ /app/ 只搬内容，/app 本身归 root），所以 /app 顶层对 10001 不可写。
+  # 写 /app/central-yield 或 /app/b.out 会直接 Permission denied（2026-12-19 CI 实测）。
+  mkdir -p /app/state/central-yield
   # \$6 必须转义：这段跑在 set -u 的 sh 里，裸 $6 会被当成未赋值的位置参数，
   # busybox/dash 直接 "parameter not set" 中止，让 A 组断言全部拿不到输出
   # （10-23 踩过：现象是 A 全红、B/C 全绿，看着像让位分支坏了，其实是夹具自己炸了）。
-  printf "yieldprobe:\$6\$placeholder-not-a-real-hash\n" > /app/central-yield/htpasswd
-  HTPASSWD_FILE=/app/central-yield/htpasswd LUME_AUTH_USER=admin LUME_AUTH_PASSWORD=*** \
+  printf "yieldprobe:\$6\$placeholder-not-a-real-hash\n" > /app/state/central-yield/htpasswd
+  HTPASSWD_FILE=/app/state/central-yield/htpasswd LUME_AUTH_USER=admin LUME_AUTH_PASSWORD=*** \
     /bin/sh /new-entry.sh /bin/sh -c "echo PRESERVED=\$HTPASSWD_FILE" 2>&1
   echo "LOCAL_HT=$([ -f /app/auth/htpasswd ] && echo yes || echo no)"
   echo "LOCAL_MAP=$([ -f /app/state/htpasswd.map.json ] && echo yes || echo no)"
-  echo "CENTRAL_INTACT=$(grep -c yieldprobe /app/central-yield/htpasswd)"
+  echo "CENTRAL_INTACT=$(grep -c yieldprobe /app/state/central-yield/htpasswd)"
 ' 2>&1 || true)"
 
 printf '%s\n' "$outA" | sed 's/^/     /'
 echo "$outA" | grep -q '使用中央认证文件' && say ok "A1 打了让位日志" || say bad "A1 没打让位日志"
-echo "$outA" | grep -q 'PRESERVED=/app/central-yield/htpasswd' && say ok "A2 注入值未被覆盖" || say bad "A2 注入值被覆盖/丢失"
+echo "$outA" | grep -q 'PRESERVED=/app/state/central-yield/htpasswd' && say ok "A2 注入值未被覆盖" || say bad "A2 注入值被覆盖/丢失"
 echo "$outA" | grep -q 'LOCAL_HT=no'  && say ok "A3 未生成本地 htpasswd"  || say bad "A3 写了本地 /app/auth/htpasswd"
 echo "$outA" | grep -q 'LOCAL_MAP=no' && say ok "A4 未生成本地哈希 map"   || say bad "A4 写了 state/htpasswd.map.json"
 echo "$outA" | grep -Eq 'CENTRAL_INTACT=[1-9]' && say ok "A5 中央文件未被改写" || say bad "A5 中央文件被改写"
 
 # ── B) 注入但读不到 → 必须非零退出 ────────────────────────────────────────
 outB="$(docker run --rm -v "$ENTRY:/new-entry.sh:ro" --entrypoint /bin/sh "$IMAGE" -c '
-  HTPASSWD_FILE=/app/definitely-not-here/htpasswd /bin/sh /new-entry.sh /bin/true > /app/b.out 2>&1
+  HTPASSWD_FILE=/app/definitely-not-here/htpasswd /bin/sh /new-entry.sh /bin/true > /app/state/b.out 2>&1
   echo "EXIT=$?"
-  cat /app/b.out
+  cat /app/state/b.out
 ' 2>&1 || true)"
 printf '%s\n' "$outB" | sed 's/^/     /'
 # B1 单独不构成判据：实测拿旧版（无让位分支）跑同一条，也会因为后面 papers 迁移段
