@@ -30,12 +30,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout kb-auth
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: kb-auth
 
       - name: Checkout kb-auth-shared (engine, must sit as ../shared)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: erishen/kb-auth-shared
           path: shared
@@ -63,12 +63,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout kb-auth
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: kb-auth
 
       - name: Checkout kb-auth-shared (engine, must sit as ../shared)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: erishen/kb-auth-shared
           path: shared
@@ -83,12 +83,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout kb-auth
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: kb-auth
 
       - name: Checkout kb-auth-shared (engine, must sit as ../shared)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: erishen/kb-auth-shared
           path: shared
@@ -182,12 +182,12 @@ jobs:
           echo "✓ 两个只读 deploy key 均已提供（值不回显）"
 
       - name: Checkout kb-auth (harness owner)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: knowledge/kb-auth
 
       - name: Checkout kb-auth-shared (engine, must sit as ../shared)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: erishen/kb-auth-shared
           path: knowledge/shared
@@ -198,7 +198,7 @@ jobs:
       # 拿不到其他仓库或任何 API 权限。persist-credentials: false 是 ssh-key 模式的要求
       # （否则 checkout 会把 key 留在 .git/config），也避免私钥进入镜像构建上下文。
       - name: Checkout math site
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: erishen/math
           path: knowledge/math
@@ -206,22 +206,22 @@ jobs:
           persist-credentials: false
 
       - name: Checkout chinese site
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: erishen/chinese
           path: knowledge/chinese
           ssh-key: ${{ secrets.SITES_DEPLOY_KEY_CHINESE }}
           persist-credentials: false
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 10
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
